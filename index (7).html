@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="pt-BR" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex, nofollow">
+<title>Loren Studio · Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--roxo:#3b2a5a;--roxo2:#55407f;--lilas:#cbbbe9;--lav:#ece7f6;--bg:#faf8fd;--card:#fff;--txt:#2b2438;--mudo:#7a7388;--linha:#e4def0;--ok:#2f7d5b;--alerta:#b7791f;--erro:#b0413e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;margin:0;color:var(--roxo)}
+h1{font-size:28px}h2{font-size:24px}h3{font-size:19px}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--card);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+nav{display:flex;gap:6px;padding:12px 20px 0;overflow-x:auto}nav button{white-space:nowrap}
+nav button{background:none;border:0;padding:10px 14px;border-radius:999px;color:var(--mudo);font:inherit;font-weight:500;cursor:pointer}
+nav button.on{background:var(--lav);color:var(--roxo)}
+main{max-width:860px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:16px;margin:0 0 14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.mudo{color:var(--mudo);font-size:13px}
+button.b,a.b{background:var(--roxo);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block}
+button.b.s{background:var(--lav);color:var(--roxo)}
+button.b.r{background:#fff;color:var(--erro);border:1px solid var(--linha)}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;color:var(--txt)}
+textarea{min-height:90px}
+label{display:block;font-size:13px;color:var(--mudo);margin:10px 0 4px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--lav);color:var(--roxo)}
+.chip.pendente{background:#fbf0d9;color:var(--alerta)}.chip.confirmado,.chip.concluido{background:#dff1e8;color:var(--ok)}.chip.cancelado,.chip.expirado{background:#f6e1e0;color:var(--erro)}
+.hora{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--roxo);min-width:92px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.slot{padding:10px 0;text-align:center;border:1px solid var(--linha);border-radius:10px;background:#fff;cursor:pointer;font:inherit}
+.slot.on{background:var(--roxo);color:#fff;border-color:var(--roxo)}
+.modal{position:fixed;inset:0;background:rgba(43,36,56,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
+.msg{padding:10px 12px;border-radius:10px;background:#f6e1e0;color:var(--erro);margin:10px 0}
+.msg.ok{background:#dff1e8;color:var(--ok)}
+.login{max-width:380px;margin:12vh auto;padding:0 20px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--linha);cursor:pointer}
+@media(min-width:700px){.modal{align-items:center}.modal>div{border-radius:18px}}
+@media(prefers-reduced-motion:no-preference){.modal>div{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}
+:focus-visible{outline:2px solid var(--roxo2);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL='https://ikfcvsvxugyazcufnuzu.supabase.co';
+const SB_KEY='sb_publishable_3dAc8NT_nkYS2cNU1hMKBw_7dE-5c5E';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const hh=i=>new Date(i).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const dd=i=>new Date(i).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+const iso=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const ST={pendente:'Pendente',confirmado:'Confirmado',concluido:'Concluído',cancelado:'Cancelado',expirado:'Expirado'};
+let S={tab:'agenda',day:iso(new Date()),user:null,clients:[],sel:null};
+const B={};  // estado do agendamento manual
+
+/* ---------- LOGIN ---------- */
+function loginView(msg){
+ $('#app').innerHTML=`<div class="login"><h1>Loren Studio</h1><p class="mudo">Painel administrativo</p>
+ <div class="card"><label>E-mail</label><input id="em" type="email" autocomplete="username">
+ <label>Senha</label><input id="pw" type="password" autocomplete="current-password">
+ ${msg?`<div class="msg">${esc(msg)}</div>`:''}
+ <p><button class="b" data-a="login">Entrar</button></p></div></div>`;
+}
+async function login(){
+ const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+ if(error) return loginView(/fetch|network|retryable/i.test(error.name+' '+error.message)?'Sem conexão com o servidor. Abra o painel pelo endereço hospedado (https://…), não pelo arquivo.':'E-mail ou senha incorretos.');
+ await boot();
+}
+async function boot(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session) return loginView();
+ const {data}=await sb.from('admins').select('nome').eq('user_id',session.user.id).maybeSingle();
+ if(!data){await sb.auth.signOut();return loginView('Esta conta não tem acesso ao painel.');}
+ S.user=session.user;S.nome=data.nome;shell();go(S.tab);
+}
+function shell(){
+ $('#app').innerHTML=`<header><h1>Loren Studio</h1><button class="b s" data-a="logout">Sair</button></header>
+ <nav><button data-a="tab" data-t="agenda" id="t-agenda">Agenda</button><button data-a="tab" data-t="clientes" id="t-clientes">Clientes</button><button data-a="tab" data-t="pagamentos" id="t-pagamentos">Pagamentos</button><button data-a="tab" data-t="financeiro" id="t-financeiro">Financeiro</button><button data-a="tab" data-t="servicos" id="t-servicos">Serviços</button><button data-a="tab" data-t="modelos" id="t-modelos">Modelos</button><button data-a="tab" data-t="site" id="t-site">Site</button></nav>
+ <main id="main"></main>`;
+}
+function go(t){S.tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.id==='t-'+t));({agenda,clientes,pagamentos,financeiro,servicos,modelos,site})[t]();}
+
+/* ---------- AGENDA ---------- */
+const SEL='*, clients(nome,sobrenome,telefone), appointment_items(nome_servico,preco_centavos), payments(id,status,forma)';
+function card(a,showDate){
+ const p=(a.payments||[])[0];const pix=a.forma_pagamento==='pix';
+ const nome=a.clients?esc(a.clients.nome+' '+a.clients.sobrenome):'Cliente';
+ const itens=(a.appointment_items||[]).map(i=>esc(i.nome_servico)).join(' + ');
+ let bt='';
+ if(p&&p.status==='pendente'&&['pendente','confirmado','concluido'].includes(a.status))
+  bt+=`<button class="b s" data-a="pay" data-id="${p.id}">${pix?'Pix recebido':'Pagamento recebido'}</button>`;
+ if(a.status==='pendente')bt+=`<button class="b" data-a="st" data-id="${a.id}" data-s="confirmado" ${pix&&p&&p.status!=='confirmado'?'disabled title="Confirme o Pix antes"':''}>Confirmar horário</button>`;
+ if(a.status==='confirmado')bt+=`<button class="b" data-a="st" data-id="${a.id}" data-s="concluido">Concluir atendimento</button>`;
+ if(['pendente','confirmado'].includes(a.status))bt+=`<button class="b r" data-a="st" data-id="${a.id}" data-s="cancelado">Cancelar</button>`;
+ return `<div class="card"><div class="row sp"><div class="row"><div class="hora">${showDate?dd(a.inicia_em)+' ':''}${hh(a.inicia_em)}</div><div><strong>${nome}</strong><div class="mudo">${itens} · ${money(a.total_centavos)}</div></div></div>
+ <span class="chip ${a.status}">${ST[a.status]}</span></div>
+ <div class="mudo" style="margin:8px 0">${pix?'Pix antecipado':'Pagamento presencial'} · ${p?(p.status==='confirmado'?'pago':'pagamento pendente'):''}${a.status==='pendente'&&pix&&a.reserva_expira_em?' · reserva até '+hh(a.reserva_expira_em):''}</div>
+ <div class="row">${bt}</div></div>`;
+}
+async function agenda(){
+ const m=$('#main');m.innerHTML='<p class="mudo">Carregando…</p>';
+ const d0=new Date(S.day+'T00:00'),d1=new Date(d0.getTime()+864e5);
+ const [pend,dia]=await Promise.all([
+  sb.from('appointments').select(SEL).eq('status','pendente').order('inicia_em').limit(30),
+  sb.from('appointments').select(SEL).gte('inicia_em',d0.toISOString()).lt('inicia_em',d1.toISOString()).neq('status','expirado').order('inicia_em')]);
+ if(pend.error||dia.error)return m.innerHTML=`<div class="msg">Não foi possível carregar a agenda. Tente de novo.</div>`;
+ m.innerHTML=`<div class="row sp" style="margin-bottom:14px"><h2>Agenda</h2><button class="b" data-a="novo">Agendar cliente</button></div>
+ ${pend.data.length?`<h3 style="margin:6px 0 10px">Aguardando confirmação (${pend.data.length})</h3>${pend.data.map(a=>card(a,true)).join('')}`:'<p class="mudo">Nenhuma solicitação aguardando confirmação.</p>'}
+ <div class="row" style="margin:22px 0 10px"><button class="b s" data-a="dia" data-n="-1">‹</button><input type="date" id="dia" value="${S.day}" style="width:auto;flex:1"><button class="b s" data-a="dia" data-n="1">›</button></div>
+ ${dia.data.length?dia.data.map(a=>card(a,false)).join(''):'<div class="card mudo">Nenhum atendimento neste dia.</div>'}`;
+ $('#dia').onchange=e=>{S.day=e.target.value;agenda()};
+}
+
+/* ---------- AGENDAMENTO MANUAL ---------- */
+function modal(html){$('#modal').innerHTML=html?`<div class="modal" data-a="fechar-bg"><div>${html}</div></div>`:'';}
+async function novo(){
+ Object.assign(B,{client:null,svcs:[],date:S.day,slot:null,forma:'presencial',modelo:false});
+ const {data}=await sb.from('services').select('*').eq('ativo',true).order('ordem');B.all=data||[];
+ const vm=await sb.from('settings').select('valor').eq('chave','valor_modelo_centavos').maybeSingle();B.vm=Number(vm.data?.valor||0);
+ modal(`<div class="row sp"><h2>Agendar cliente</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ <div class="row" style="margin:12px 0 0"><button class="b" id="m-c" data-a="bmode" data-m="0">Cliente</button><button class="b s" id="m-m" data-a="bmode" data-m="1">Modelo</button></div><label id="blab">Buscar cliente pelo nome</label><input id="bq" placeholder="Digite o nome"><div id="bres"></div><div id="bbody"></div>`);
+ $('#bq').oninput=bsearch;
+}
+async function bsearch(){
+ const q=$('#bq').value.trim().toLowerCase();if(q.length<2){$('#bres').innerHTML='';return;}
+ if(B.modelo){
+  const {data}=await sb.from('evaluations').select('id,nome_completo').eq('tipo','modelo').eq('status','aprovada').ilike('nome_completo','%'+q+'%').limit(8);
+  $('#bres').innerHTML=(data||[]).map(m=>`<div class="item"><span>${esc(m.nome_completo)}</span><button class="b" data-a="pickm" data-n="${esc(m.nome_completo)}">Agendar</button></div>`).join('')||'<p class="mudo">Nenhuma modelo aprovada com esse nome.</p>';
+ }else{
+  const {data}=await sb.from('clients').select('id,nome,sobrenome,telefone').ilike('nome_normalizado','%'+q+'%').limit(8);
+  $('#bres').innerHTML=(data||[]).map(c=>`<div class="item"><span>${esc(c.nome+' '+c.sobrenome)}</span><button class="b" data-a="pick" data-id="${c.id}" data-n="${esc(c.nome+' '+c.sobrenome)}">Agendar</button></div>`).join('')||'<p class="mudo">Nenhuma cliente encontrada.</p>';
+ }
+}
+async function pickm(nome){
+ const nm=nome.trim().split(/\s+/),first=nm[0],last=nm.slice(1).join(' ')||'(modelo)';
+ let {data:c}=await sb.from('clients').select('id').eq('nome_normalizado',(first+' '+last).toLowerCase()).maybeSingle();
+ if(!c){const r=await sb.from('clients').insert({nome:first,sobrenome:last,observacoes:'Modelo'}).select('id').single();if(r.error)return alert('Não foi possível preparar o cadastro da modelo.');c=r.data;}
+ pick(c.id,nome);
+}
+async function pick(id,n){
+ B.client={id,nome:n};$('#bres').innerHTML='';$('#bq').value=n;
+ const {data}=await sb.from('appointments').select('inicia_em,status,appointment_items(nome_servico)').eq('client_id',id).eq('status','concluido').order('inicia_em',{ascending:false}).limit(5);
+ const h=(data||[]);
+ $('#bbody').innerHTML=`<div class="card" style="margin-top:12px"><strong>Histórico</strong>${h.length?`<div class="mudo">Último atendimento: ${new Date(h[0].inicia_em).toLocaleDateString('pt-BR')} · ${h[0].appointment_items.map(i=>esc(i.nome_servico)).join(' + ')}</div>`+h.slice(1).map(x=>`<div class="mudo">${new Date(x.inicia_em).toLocaleDateString('pt-BR')} · ${x.appointment_items.map(i=>esc(i.nome_servico)).join(' + ')}</div>`).join(''):'<div class="mudo">Nenhum atendimento concluído ainda.</div>'}</div>
+ ${B.modelo?`<div class="msg ok">Atendimento de modelo: ${money(B.vm)} fixo, não importa o procedimento.</div>`:''}<label>Procedimentos</label>${B.all.map(s=>`<label style="display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px"><input type="checkbox" style="width:auto" data-a="svc" data-id="${s.id}"> ${esc(s.nome)}${B.modelo?'':' · '+money(s.preco_centavos)}</label>`).join('')}
+ <label>Dia</label><input type="date" id="bd" value="${B.date}"><label>Horários disponíveis</label><div id="bslots" class="mudo">Escolha ao menos um procedimento.</div>
+ <label>Pagamento</label><select id="bf"><option value="presencial">Presencial</option><option value="pix">Pix antecipado</option></select>
+ <div id="berr"></div><p><button class="b" data-a="salvar">Salvar na agenda</button></p>`;
+ $('#bd').onchange=e=>{B.date=e.target.value;slots()};$('#bf').onchange=e=>B.forma=e.target.value;
+}
+function dur(){return B.svcs.reduce((t,id)=>t+B.all.find(s=>s.id===id).duracao_min,0)}
+async function slots(){
+ B.slot=null;const box=$('#bslots');const D=dur();
+ if(!D){box.textContent='Escolha ao menos um procedimento principal.';return;}
+ box.textContent='Buscando…';
+ const d0=new Date(B.date+'T00:00'),d1=new Date(d0.getTime()+864e5),dow=d0.getDay();
+ const [bh,sp,ap,bl,st]=await Promise.all([
+  sb.from('business_hours').select('inicio,fim').eq('dia_semana',dow).eq('ativo',true),
+  sb.from('special_days').select('inicio,fim').eq('data',B.date),
+  sb.from('appointments').select('inicia_em,bloqueado_ate').in('status',['pendente','confirmado']).gte('inicia_em',new Date(d0.getTime()-864e5).toISOString()).lt('inicia_em',new Date(d1.getTime()+864e5).toISOString()),
+  sb.from('blocks').select('periodo'),
+  sb.from('settings').select('chave,valor').in('chave',['intervalo_minutos','espacamento_minutos'])]);
+ const cf={};(st.data||[]).forEach(r=>cf[r.chave]=Number(r.valor));
+ const buf=cf.intervalo_minutos||15,esp=cf.espacamento_minutos||115;
+ const starts=(ap.data||[]).map(a=>new Date(a.inicia_em).getTime());
+ const wins=[...(bh.data||[]),...(sp.data||[])].map(w=>{const t=x=>{const[h,m]=x.split(':');return new Date(d0.getTime()+(h*60+ +m)*6e4)};return[t(w.inicio),t(w.fim)]});
+ const busy=(ap.data||[]).map(a=>[new Date(a.inicia_em),new Date(a.bloqueado_ate)]);
+ (bl.data||[]).forEach(b=>{const m=String(b.periodo).match(/"([^"]+)"/g);if(m&&m.length>1)busy.push([new Date(m[0].replace(/"/g,'')),new Date(m[1].replace(/"/g,''))])});
+ const out=[];
+ wins.forEach(([a,b])=>{for(let t=a.getTime();t+D*6e4<=b.getTime();t+=esp*6e4){const e=t+(D+buf)*6e4;if(!busy.some(([x,y])=>t<y.getTime()&&e>x.getTime())&&!starts.some(x=>Math.abs(t-x)<esp*6e4))out.push(t)}});
+ B.buf=buf;B.esp=esp;
+ box.className='grid';box.innerHTML=out.length?out.map(t=>`<button class="slot" data-a="slot" data-t="${t}">${hh(t)}</button>`).join(''):'';
+ if(!out.length){box.className='mudo';box.textContent='Sem horários livres neste dia (ou fora do funcionamento).';}
+}
+async function salvar(){
+ const err=m=>$('#berr').innerHTML=`<div class="msg">${esc(m)}</div>`;
+ if(!B.client)return err('Escolha a cliente.');if(B.modelo&&!B.vm)return err('Defina o valor de modelo em Site > Contato e pagamento.');if(!B.svcs.length)return err('Escolha os procedimentos.');if(!B.slot)return err('Escolha um horário.');
+ const sv=B.svcs.map(id=>B.all.find(s=>s.id===id)),D=dur(),total=B.modelo?B.vm:sv.reduce((t,s)=>t+s.preco_centavos,0);
+ const ini=new Date(+B.slot),fim=new Date(+B.slot+D*6e4),blq=new Date(+B.slot+Math.max(D+B.buf,B.esp)*6e4);
+ const {data:ap,error}=await sb.from('appointments').insert({client_id:B.client.id,inicia_em:ini.toISOString(),termina_em:fim.toISOString(),bloqueado_ate:blq.toISOString(),status:'confirmado',total_centavos:total,forma_pagamento:B.forma}).select().single();
+ if(error)return err(error.code==='23P01'?'Esse horário acabou de ser ocupado. Escolha outro.':'Não foi possível salvar. Tente de novo.');
+ const r1=await sb.from('appointment_items').insert(sv.map((s,i)=>({appointment_id:ap.id,service_id:s.id,nome_servico:(B.modelo?'Modelo · ':'')+s.nome,preco_centavos:B.modelo?(i===0?B.vm:0):s.preco_centavos,duracao_min:s.duracao_min})));
+ const r2=await sb.from('payments').insert({appointment_id:ap.id,forma:B.forma,valor_centavos:total,status:'pendente'});
+ if(r1.error||r2.error){await sb.from('appointments').delete().eq('id',ap.id);return err('Não foi possível salvar os detalhes. Nada foi gravado, tente de novo.');}
+ const {data:t}=await sb.from('message_templates').select('corpo').eq('categoria','Agendamentos').order('ordem').limit(1).maybeSingle();
+ const vals={nome_cliente:B.client.nome.split(' ')[0],data:ini.toLocaleDateString('pt-BR'),horario:hh(ini),procedimento:sv.map(s=>s.nome).join(' + '),valor:money(total)};
+ const txt=(t?.corpo||'Olá, {nome_cliente}! Seu horário está confirmado para {data} às {horario}.').replace(/\{(\w+)\}/g,(m,k)=>vals[k]??m);
+ const falta=/\{\w+\}/.test(txt);
+ modal(`<h2>Agendado</h2><p class="mudo">${falta?'Atenção: há campos sem preenchimento na mensagem.':'Mensagem pronta para confirmar com a cliente pelo WhatsApp:'}</p><textarea id="mt">${esc(txt)}</textarea><p class="row"><button class="b" data-a="copiar">Copiar mensagem</button><button class="b s" data-a="fechar">Fechar</button></p><div id="cp"></div>`);
+ agenda();
+}
+
+/* ---------- CLIENTES ---------- */
+async function clientes(q=''){
+ const m=$('#main');
+ let qq=sb.from('clients').select('*').order('nome').limit(40);if(q)qq=qq.ilike('nome_normalizado','%'+q.toLowerCase()+'%');
+ const {data,error}=await qq;
+ m.innerHTML=`<div class="row sp" style="margin-bottom:14px"><h2>Clientes</h2><button class="b" data-a="nova">Nova cliente</button></div>
+ <input id="cq" placeholder="Pesquisar pelo nome" value="${esc(q)}"><div class="card" style="margin-top:12px">${error?'<div class="msg">Erro ao carregar.</div>':(data.map(c=>`<div class="item" data-a="cli" data-id="${c.id}"><span>${esc(c.nome+' '+c.sobrenome)}</span><span class="mudo">${esc(c.telefone||'')}</span></div>`).join('')||'<p class="mudo">Nenhuma cliente cadastrada ainda. As clientes entram pelo link individual ou pelo botão Nova cliente.</p>')}</div>`;
+ let tm;$('#cq').oninput=e=>{clearTimeout(tm);const v=e.target.value;tm=setTimeout(()=>clientes(v),300)};
+ if(q){const i=$('#cq');i.focus();i.setSelectionRange(q.length,q.length);}
+}
+function nova(){modal(`<div class="row sp"><h2>Nova cliente</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ <label>Nome</label><input id="n1"><label>Sobrenome</label><input id="n2"><label>Telefone (opcional)</label><input id="n3" inputmode="tel"><div id="nerr"></div><p><button class="b" data-a="nsalvar">Salvar cliente</button></p>`)}
+async function nsalvar(){
+ const n=$('#n1').value.trim(),s=$('#n2').value.trim();if(!n||!s)return $('#nerr').innerHTML='<div class="msg">Informe nome e sobrenome.</div>';
+ const {error}=await sb.from('clients').insert({nome:n,sobrenome:s,telefone:$('#n3').value.trim()||null});
+ if(error)return $('#nerr').innerHTML=`<div class="msg">${error.code==='23505'?'Essa cliente já está cadastrada.':'Não foi possível salvar.'}</div>`;
+ modal('');clientes();
+}
+async function cli(id){
+ const [c,h]=await Promise.all([sb.from('clients').select('*').eq('id',id).single(),
+  sb.from('appointments').select('inicia_em,status,total_centavos,appointment_items(nome_servico)').eq('client_id',id).order('inicia_em',{ascending:false}).limit(20)]);
+ const x=c.data;
+ modal(`<div class="row sp"><h2>${esc(x.nome+' '+x.sobrenome)}</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ <label>Telefone</label><input id="c1" value="${esc(x.telefone||'')}">
+ <label style="display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px"><input id="c2" type="checkbox" style="width:auto" ${x.menor_de_idade?'checked':''}> Menor de 18 anos</label>
+ <label style="display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px"><input id="c3" type="checkbox" style="width:auto" ${x.termo_assinado?'checked':''}> Termo assinado pelo responsável</label>
+ <label>Observações</label><textarea id="c4">${esc(x.observacoes||'')}</textarea><div id="cerr"></div>
+ <p><button class="b" data-a="csalvar" data-id="${id}">Salvar alterações</button></p>
+ <h3>Histórico</h3>${(h.data||[]).map(a=>`<div class="item" style="cursor:default"><span>${new Date(a.inicia_em).toLocaleDateString('pt-BR')} · ${a.appointment_items.map(i=>esc(i.nome_servico)).join(' + ')}</span><span class="chip ${a.status}">${ST[a.status]}</span></div>`).join('')||'<p class="mudo">Sem atendimentos registrados.</p>'}`);
+}
+
+
+/* ---------- SERVIÇOS E PREÇOS ---------- */
+const TIPO={alongamento:'Alongamento',gel:'Banho em gel',nail_art:'Nail Art',adicional:'Adicional de cutilagem'};
+async function servicos(){
+ const {data,error}=await sb.from('services').select('*').order('ordem');
+ $('#main').innerHTML=`<div class="row sp" style="margin-bottom:6px"><h2>Serviços e preços</h2><button class="b" data-a="sedit" data-id="new">Novo serviço</button></div><p class="mudo">O que você mudar aqui aparece no site e no agendamento.</p>`+
+ (error?'<div class="msg">Não foi possível carregar.</div>':data.map(s=>`<div class="card"><div class="row sp"><strong>${esc(s.nome)}</strong><span class="chip ${s.ativo?'confirmado':'cancelado'}">${s.ativo?'Ativo':'Desativado'}</span></div><div class="mudo">${money(s.preco_centavos)} · ${s.duracao_min} min · ${TIPO[s.tipo]}</div><p><button class="b s" data-a="sedit" data-id="${s.id}">Editar</button></p></div>`).join('')||'<p class="mudo">Nenhum serviço cadastrado.</p>');
+}
+async function sedit(id){
+ let s={nome:'',tipo:'alongamento',descricao:'',preco_centavos:0,duracao_min:90,ativo:true,ordem:99};
+ if(id!=='new'){const r=await sb.from('services').select('*').eq('id',id).single();s=r.data;}
+ S.sid=id;
+ modal(`<div class="row sp"><h2>${id==='new'?'Novo serviço':'Editar serviço'}</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ <label>Nome</label><input id="s1" value="${esc(s.nome)}">
+ <label>Tipo</label><select id="s2">${Object.entries(TIPO).map(([k,v])=>`<option value="${k}" ${k===s.tipo?'selected':''}>${v}</option>`).join('')}</select>
+ <label>Descrição (aparece na tabela de preços)</label><textarea id="s3">${esc(s.descricao||'')}</textarea>
+ <label>Preço (R$)</label><input id="s4" inputmode="decimal" value="${(s.preco_centavos/100).toFixed(2).replace('.',',')}">
+ <label>Duração em minutos (0 para adicionais)</label><input id="s5" type="number" min="0" value="${s.duracao_min}">
+ <label>Ordem na lista</label><input id="s6" type="number" value="${s.ordem}">
+ <label style="display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px"><input id="s7" type="checkbox" style="width:auto" ${s.ativo?'checked':''}> Ativo (aparece no site e no agendamento)</label>
+ <div id="serr"></div><p class="row"><button class="b" data-a="ssalvar">Salvar serviço</button>${id==='new'?'':'<button class="b r" data-a="sdel">Excluir</button>'}</p>`);
+}
+async function ssalvar(){
+ const preco=Math.round(parseFloat($('#s4').value.replace(',','.'))*100);
+ if(!$('#s1').value.trim()||isNaN(preco)||preco<0)return $('#serr').innerHTML='<div class="msg">Informe o nome e um preço válido.</div>';
+ const o={nome:$('#s1').value.trim(),tipo:$('#s2').value,descricao:$('#s3').value.trim()||null,preco_centavos:preco,duracao_min:Math.max(0,parseInt($('#s5').value)||0),ordem:parseInt($('#s6').value)||0,ativo:$('#s7').checked};
+ const {error}=S.sid==='new'?await sb.from('services').insert(o):await sb.from('services').update(o).eq('id',S.sid);
+ if(error)return $('#serr').innerHTML='<div class="msg">Não foi possível salvar.</div>';
+ modal('');servicos();
+}
+async function sdel(){
+ if(!confirm('Excluir este serviço? O histórico das clientes é mantido. Para só esconder do site, prefira desativar.'))return;
+ const {error}=await sb.from('services').delete().eq('id',S.sid);
+ if(error)return $('#serr').innerHTML='<div class="msg">Não foi possível excluir.</div>';
+ modal('');servicos();
+}
+
+/* ---------- SITE PÚBLICO ---------- */
+const CFG=[['whatsapp','Número do WhatsApp (com 55 e DDD, só números)',1],['msg_whatsapp_agendar','Mensagem inicial: agendar horário',1],['msg_whatsapp_parceria','Mensagem inicial: divulgações e parcerias',1],['msg_whatsapp_modelo','Mensagem inicial: candidatar-se a modelo',1],['valor_modelo_centavos','Valor para modelos (R$)',1],['espacamento_minutos','Intervalo mínimo entre o início de um horário e o próximo (minutos)',0],['pix_chave','Chave Pix',0],['pix_nome_conta','Nome da conta Pix',0],['pix_instrucoes','Instruções de pagamento Pix',0]];
+const LBL={titulo:'Título',texto:'Texto',imagem:'Imagem',botao:'Botão'};
+const rb=bs=>(bs||[]).map(b=>b.t==='titulo'?`<h2 style="margin:18px 0 8px">${esc(b.v)}</h2>`:b.t==='texto'?`<p style="white-space:pre-wrap">${esc(b.v)}</p>`:b.t==='imagem'&&b.v?`<img src="${esc(b.v)}" alt="" style="max-width:100%;border-radius:12px;margin:8px 0">`:b.t==='botao'?`<p><span class="b">${esc(b.v)}</span></p>`:'').join('');
+let P=null;
+async function site(){
+ const [st,pg,bh]=await Promise.all([sb.from('settings').select('chave,valor').in('chave',CFG.map(c=>c[0])),sb.from('site_pages').select('id,slug,titulo,ordem,publicada,rascunho,publicado').order('ordem'),sb.from('business_hours').select('*').order('dia_semana').order('inicio')]);
+ const v={};(st.data||[]).forEach(r=>v[r.chave]=r.valor);
+ const val=k=>k==='valor_modelo_centavos'?(Number(v[k]||0)/100).toFixed(2).replace('.',','):(v[k]??'');
+ $('#main').innerHTML=`<h2>Site</h2><h3 style="margin:14px 0 8px">Páginas do menu</h3>
+ ${(pg.data||[]).map(p=>`<div class="card"><div class="row sp"><strong>${esc(p.titulo)}</strong><span class="chip ${p.publicada?'confirmado':'cancelado'}">${p.publicada?'No menu':'Oculta'}</span></div>${p.rascunho&&JSON.stringify(p.rascunho)!==JSON.stringify(p.publicado)?'<div class="mudo">Há alterações em rascunho, ainda não publicadas.</div>':''}<p><button class="b s" data-a="pedit" data-id="${p.id}">Editar página</button></p></div>`).join('')}
+ <p><button class="b" data-a="pnew">Nova página</button></p>
+ <h3 style="margin:26px 0 4px">Contato e pagamento</h3><div class="card">${CFG.map(c=>`<label>${c[1]}</label>${c[0].startsWith('msg')||c[0]==='pix_instrucoes'?`<textarea id="cf-${c[0]}">${esc(val(c[0]))}</textarea>`:`<input id="cf-${c[0]}" value="${esc(val(c[0]))}">`}`).join('')}<div id="cferr"></div><p><button class="b" data-a="cfsalvar">Salvar contato e pagamento</button></p><p class="mudo">Alterações de contato aparecem no site assim que salvar.</p></div>`+horas(bh.data||[]);
+}
+async function cfsalvar(){
+ const rows=CFG.map(([k,,pub])=>{let x=$('#cf-'+k).value.trim();
+  if(k==='whatsapp')x=x.replace(/\D/g,'');
+  if(k==='valor_modelo_centavos')x=Math.round(parseFloat(x.replace(',','.'))*100)||0;
+  return {chave:k,valor:x,publico:!!pub}});
+ const {error}=await sb.from('settings').upsert(rows);
+ $('#cferr').innerHTML=error?'<div class="msg">Não foi possível salvar.</div>':'<div class="msg ok">Salvo. O site já mostra as mudanças.</div>';
+}
+async function pedit(id){
+ const {data:p}=await sb.from('site_pages').select('*').eq('id',id).single();
+ const bl=JSON.parse(JSON.stringify(((p.rascunho??p.publicado)||{}).blocos||[]));
+ P={id,slug:p.slug,blocos:bl,pub:p.publicado};
+ const auto={'tabela-de-precos':'A tabela de serviços aparece automaticamente abaixo do seu conteúdo.','promocoes':'As promoções ativas aparecem automaticamente abaixo do seu conteúdo.','contato':'Os botões de WhatsApp aparecem automaticamente abaixo do seu conteúdo.','seja-nossa-modelo':'O valor, o aviso obrigatório e o botão do WhatsApp aparecem automaticamente abaixo do seu conteúdo.'}[p.slug];
+ modal(`<div class="row sp"><h2>Editar página</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ ${auto?`<p class="mudo">${auto}</p>`:''}
+ <label>Nome no menu</label><input id="p1" value="${esc(p.titulo)}"><label>Posição no menu (número menor aparece antes)</label><input id="p2" type="number" value="${p.ordem}">
+ <label style="display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px"><input id="p3" type="checkbox" style="width:auto" ${p.publicada?'checked':''}> Mostrar no menu do site</label>
+ <h3 style="margin:18px 0 8px">Conteúdo</h3><div id="pbody"></div>
+ <div class="row"><button class="b s" data-a="padd" data-t="titulo">+ Título</button><button class="b s" data-a="padd" data-t="texto">+ Texto</button><button class="b s" data-a="padd" data-t="imagem">+ Imagem</button><button class="b s" data-a="padd" data-t="botao">+ Botão</button></div>
+ <div id="perr"></div>
+ <p class="row" style="margin-top:18px"><button class="b s" data-a="prasc">Salvar rascunho</button><button class="b s" data-a="pprev">Visualizar</button><button class="b" data-a="ppub">Publicar</button><button class="b r" data-a="pdisc">Descartar alterações</button></p>
+ <p><button class="b r" data-a="pdelpage">Excluir esta página</button></p>`);
+ renderP();
+}
+function renderP(){
+ $('#pbody').innerHTML=P.blocos.map((b,i)=>`<div class="card"><div class="row sp"><strong>${LBL[b.t]}</strong><span class="row"><button class="b s" data-a="pmv" data-i="${i}" data-d="-1">↑</button><button class="b s" data-a="pmv" data-i="${i}" data-d="1">↓</button><button class="b r" data-a="pdel" data-i="${i}">Remover</button></span></div>${
+ b.t==='titulo'?`<input data-i="${i}" data-f="v" value="${esc(b.v)}">`:
+ b.t==='texto'?`<textarea data-i="${i}" data-f="v">${esc(b.v)}</textarea>`:
+ b.t==='imagem'?`${b.v?`<img src="${esc(b.v)}" alt="" style="max-width:160px;border-radius:10px;display:block;margin:8px 0">`:''}<input type="file" accept="image/*" data-i="${i}" data-up="1">`:
+ `<label>Texto do botão</label><input data-i="${i}" data-f="v" value="${esc(b.v)}"><label>Link (começa com https://)</label><input data-i="${i}" data-f="url" value="${esc(b.url||'')}">`}</div>`).join('')||'<p class="mudo">Página sem conteúdo. Adicione blocos abaixo.</p>';
+}
+async function upimg(i,f){
+ if(!f)return;if(f.size>5e6)return alert('Imagem muito grande (máximo 5 MB).');
+ const ext=((f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,''))||'jpg';
+ const path='site/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+ const {error}=await sb.storage.from('site-publico').upload(path,f,{contentType:f.type});
+ if(error)return alert('Não foi possível enviar a imagem.');
+ P.blocos[i].v=sb.storage.from('site-publico').getPublicUrl(path).data.publicUrl;renderP();
+}
+const slug=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'pagina';
+async function pnew(){
+ const t=prompt('Nome da nova página (aparece no menu):');if(!t||!t.trim())return;
+ const {error}=await sb.from('site_pages').insert({slug:slug(t)+'-'+Math.random().toString(36).slice(2,5),titulo:t.trim(),ordem:99,publicada:false,publicado:{blocos:[]}});
+ if(error)alert('Não foi possível criar a página.');site();
+}
+document.addEventListener('input',e=>{const el=e.target;if(P&&el.dataset&&el.dataset.f!==undefined)P.blocos[+el.dataset.i][el.dataset.f]=el.value;});
+document.addEventListener('change',e=>{const el=e.target;if(P&&el.dataset&&el.dataset.up)upimg(+el.dataset.i,el.files[0]);});
+const pmeta=()=>({titulo:$('#p1').value.trim()||'Página',ordem:parseInt($('#p2').value)||0,publicada:$('#p3').checked});
+
+
+const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const hm=t=>String(t).slice(0,5);
+function horas(l){return `<h3 style="margin:26px 0 4px">Horários de funcionamento</h3><p class="mudo">Cada linha é um período de atendimento. Os horários oferecidos começam no início do período e seguem o intervalo mínimo entre inícios.</p>`+l.map(h=>`<div class="card"><div class="row"><strong style="min-width:70px">${DIAS[h.dia_semana]}</strong><input type="time" id="h1-${h.id}" value="${hm(h.inicio)}" style="width:auto"><input type="time" id="h2-${h.id}" value="${hm(h.fim)}" style="width:auto"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--txt)"><input type="checkbox" id="h3-${h.id}" style="width:auto" ${h.ativo?'checked':''}> Ativo</label></div><p class="row"><button class="b s" data-a="hsave" data-id="${h.id}">Salvar</button><button class="b r" data-a="hdel" data-id="${h.id}">Excluir</button></p></div>`).join('')+`<div class="card"><strong>Novo período</strong><div class="row" style="margin-top:8px"><select id="hn0" style="width:auto">${DIAS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><input type="time" id="hn1" style="width:auto"><input type="time" id="hn2" style="width:auto"></div><div id="herr"></div><p><button class="b" data-a="hnew">Adicionar período</button></p></div>`}
+
+
+/* ---------- MODELOS ---------- */
+const SITE_URL='https://lorena53.github.io/Loren-Studio-/';
+const hex=a=>[...new Uint8Array(a)].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function modelos(){
+ const [ev,lk]=await Promise.all([sb.from('evaluations').select('id,nome_completo,status,criado_em,evaluation_photos(id)').eq('tipo','modelo').order('criado_em',{ascending:false}),
+  sb.from('model_links').select('id,rotulo,ativo,usado_em,expira_em,criado_em').order('criado_em',{ascending:false}).limit(8)]);
+ if(ev.error)return $('#main').innerHTML='<div class="msg">Não foi possível carregar. Rode o arquivo SQL das modelos no Supabase.</div>';
+ const sec=(t,st,v)=>{const l=ev.data.filter(e=>e.status===st);return `<h3 style="margin:22px 0 8px">${t} (${l.length})</h3><div class="card">${l.map(e=>`<div class="item" data-a="mod" data-id="${e.id}"><span>${esc(e.nome_completo)}</span><span class="mudo">${new Date(e.criado_em).toLocaleDateString('pt-BR')} · ${e.evaluation_photos.length} foto(s)</span></div>`).join('')||`<p class="mudo" style="margin:0">${v}</p>`}</div>`};
+ const stl=l=>l.usado_em?'Formulário preenchido':!l.ativo?'Desativado':new Date(l.expira_em)<new Date()?'Expirado':'Aguardando preenchimento';
+ $('#main').innerHTML=`<div class="row sp"><h2>Modelos</h2><button class="b" data-a="mlink">Gerar link do formulário</button></div>
+ ${sec('Em aguardo de avaliação','aguardando','Nenhuma candidatura para avaliar.')}${sec('Modelos aprovadas','aprovada','Nenhuma modelo aprovada ainda.')}${sec('Não aprovadas','nao_aprovada','Nenhuma.')}
+ <h3 style="margin:22px 0 8px">Links enviados</h3><div class="card">${(lk.data||[]).map(l=>`<div class="item" style="cursor:default"><span>${esc(l.rotulo||'Sem nome')}<div class="mudo">${stl(l)} · criado em ${new Date(l.criado_em).toLocaleDateString('pt-BR')}</div></span>${l.ativo&&!l.usado_em?`<button class="b r" data-a="mdes" data-id="${l.id}">Desativar</button>`:''}</div>`).join('')||'<p class="mudo" style="margin:0">Nenhum link gerado ainda.</p>'}</div>`;
+}
+async function mlink(){
+ const rot=prompt('Para quem é este link? (opcional, só para você se organizar)');if(rot===null)return;
+ const a=new Uint8Array(24);crypto.getRandomValues(a);const tok=hex(a);
+ const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok)));
+ const {error}=await sb.from('model_links').insert({token_hash:h,rotulo:rot.trim()||null});
+ if(error)return alert('Não foi possível criar o link.');
+ modal(`<h2>Link criado</h2><p class="mudo">Este link aparece só agora. Vale por 7 dias e só pode ser preenchido uma vez.</p><textarea id="mt">Olá! Aqui está o link do formulário para se candidatar a modelo do Loren Studio: ${SITE_URL}#m-${tok}</textarea><p class="row"><button class="b" data-a="copiar">Copiar mensagem</button><button class="b s" data-a="fechar">Fechar</button></p><div id="cp"></div>`);
+ modelos();
+}
+const MST={aguardando:'Em aguardo de avaliação',aprovada:'Aprovada',nao_aprovada:'Não aprovada'};
+async function mod(id){
+ const {data:e,error}=await sb.from('evaluations').select('*,evaluation_photos(id,caminho)').eq('id',id).single();
+ if(error)return alert('Não foi possível abrir.');
+ const urls=await Promise.all((e.evaluation_photos||[]).map(async f=>{const r=await sb.storage.from('fotos-privadas').createSignedUrl(f.caminho,600);return r.data?r.data.signedUrl:''}));
+ S.mid=id;
+ modal(`<div class="row sp"><h2>${esc(e.nome_completo)}</h2><button class="b s" data-a="fechar">Fechar</button></div>
+ <p class="mudo">Enviado em ${new Date(e.criado_em).toLocaleString('pt-BR')} · ${MST[e.status]}</p>
+ <div class="card"><div>Inflamação, fungo ou bactéria nas unhas: <strong>${esc(e.condicoes_atuais)}</strong></div><div>Sensibilidade, dor ou irritação: <strong>${esc(e.sensibilidade)}</strong></div><div>Doença congênita nas unhas: <strong>${esc(e.doencas_congenitas)}</strong></div>${e.observacoes?`<p>Observações: ${esc(e.observacoes)}</p>`:''}<div class="mudo">Consentimento (LGPD): ${e.consentimento_lgpd?'dado':'não dado'}</div></div>
+ ${urls.filter(Boolean).map(u=>`<img src="${esc(u)}" alt="Foto enviada" style="max-width:100%;border-radius:12px;margin:6px 0;display:block">`).join('')||'<p class="mudo">Nenhuma foto enviada ainda.</p>'}
+ <p class="row"><button class="b" data-a="mst" data-s="aprovada">Aprovar</button><button class="b r" data-a="mst" data-s="nao_aprovada">Não aprovar</button>${e.status!=='aguardando'?'<button class="b s" data-a="mst" data-s="aguardando">Voltar para avaliação</button>':''}</p>
+ <p><button class="b r" data-a="mdel">Excluir candidatura e fotos</button></p>`);
+}
+
+
+/* ---------- PAGAMENTOS ---------- */
+const PSEL='id,forma,valor_centavos,status,confirmado_em,pix_remetente,appointments(id,inicia_em,status,clients(nome,sobrenome),appointment_items(nome_servico))';
+const vivo=p=>p.appointments&&!['cancelado','expirado'].includes(p.appointments.status);
+async function pagamentos(){
+ const [pe,co]=await Promise.all([sb.from('payments').select(PSEL).eq('status','pendente'),sb.from('payments').select(PSEL).eq('status','confirmado').order('confirmado_em',{ascending:false}).limit(30)]);
+ if(pe.error||co.error)return $('#main').innerHTML='<div class="msg">Não foi possível carregar. Rode o arquivo SQL de pagamentos no Supabase.</div>';
+ const l=pe.data.filter(vivo).sort((a,b)=>new Date(a.appointments.inicia_em)-new Date(b.appointments.inicia_em));
+ const nm=p=>p.appointments.clients?esc(p.appointments.clients.nome+' '+p.appointments.clients.sobrenome):'Cliente';
+ const card=(p,conf)=>`<div class="card"><div class="row sp"><strong>${nm(p)}</strong><strong>${money(p.valor_centavos)}</strong></div><div class="mudo">${p.appointments.appointment_items.map(i=>esc(i.nome_servico)).join(' + ')} · ${dd(p.appointments.inicia_em)} às ${hh(p.appointments.inicia_em)}</div>
+ ${p.forma==='pix'?`<label>Nome da conta Pix que enviou</label><div class="row"><input id="px-${p.id}" value="${esc(p.pix_remetente||'')}" placeholder="Ainda não informado" style="flex:1"><button class="b s" data-a="pxsave" data-id="${p.id}">Salvar nome</button></div>`:''}
+ <p class="row">${conf?`<span class="chip confirmado">Confirmado em ${new Date(p.confirmado_em).toLocaleDateString('pt-BR')}</span><button class="b r" data-a="pundo" data-id="${p.id}">Desfazer confirmação</button>`:`<span class="chip pendente">${p.forma==='pix'?'Aguardando Pix':'Pagar no atendimento'}</span><button class="b" data-a="pconf" data-id="${p.id}" data-ap="${p.appointments.id}" data-ast="${p.appointments.status}">${p.forma==='pix'?'Pix recebido':'Pagamento recebido'}</button>`}</p></div>`;
+ const sec=(t,a,v,c)=>`<h3 style="margin:22px 0 8px">${t} (${a.length})</h3>${a.map(p=>card(p,c)).join('')||`<p class="mudo">${v}</p>`}`;
+ $('#main').innerHTML=`<h2>Pagamentos</h2>`+sec('Pix aguardando confirmação',l.filter(p=>p.forma==='pix'),'Nenhum Pix pendente.',false)+sec('Para pagar no atendimento',l.filter(p=>p.forma!=='pix'),'Nenhum pagamento presencial pendente.',false)+sec('Confirmados (últimos 30)',co.data.filter(p=>p.appointments),'Nenhum pagamento confirmado ainda.',true);
+}
+/* ---------- FINANCEIRO ---------- */
+async function financeiro(){
+ const mes=S.fmes||iso(new Date()).slice(0,7);S.fmes=mes;
+ const a=new Date(mes+'-01T00:00'),b=new Date(a.getFullYear(),a.getMonth()+1,1);
+ const [m,t,pe,mt]=await Promise.all([
+  sb.from('payments').select('id,forma,valor_centavos,confirmado_em,appointments(clients(nome,sobrenome),appointment_items(nome_servico))').eq('status','confirmado').gte('confirmado_em',a.toISOString()).lt('confirmado_em',b.toISOString()).order('confirmado_em',{ascending:false}),
+  sb.from('payments').select('valor_centavos').eq('status','confirmado').limit(5000),
+  sb.from('payments').select('valor_centavos,appointments(status)').eq('status','pendente').limit(2000),
+  sb.from('settings').select('valor').eq('chave','meta_mensal_centavos').maybeSingle()]);
+ if(m.error||t.error||pe.error)return $('#main').innerHTML='<div class="msg">Não foi possível carregar o financeiro.</div>';
+ const sum=l=>l.reduce((x,p)=>x+p.valor_centavos,0);
+ const rec=sum(m.data),pix=sum(m.data.filter(p=>p.forma==='pix')),pres=rec-pix,total=sum(t.data),areceber=sum(pe.data.filter(vivo));
+ const meta=Number(mt.data?.valor||0),pct=meta?Math.min(100,Math.round(rec/meta*100)):0;
+ const box=(t,v,sub)=>`<div class="card" style="flex:1;min-width:150px;margin:0"><div class="mudo">${t}</div><div style="font:600 26px 'Cormorant Garamond',serif;color:var(--roxo)">${v}</div>${sub?`<div class="mudo">${sub}</div>`:''}</div>`;
+ $('#main').innerHTML=`<h2>Financeiro</h2><p class="mudo">Soma dos pagamentos que você confirmou, pelo dia da confirmação.</p>
+ <div class="row" style="margin:10px 0"><input type="month" id="fm" value="${mes}" style="width:auto"></div>
+ <div class="row" style="margin-bottom:14px">${box('Recebido no mês',money(rec),m.data.length+' pagamento(s)')}${box('A receber',money(areceber),'pendentes')}${box('Total geral recebido',money(total))}</div>
+ <div class="card"><div class="row sp"><strong>Meta do mês</strong><span>${meta?money(rec)+' de '+money(meta):'Defina sua meta'}</span></div>
+ <div style="background:var(--lav);border-radius:999px;height:12px;overflow:hidden;margin:10px 0"><div style="width:${pct}%;height:100%;background:var(--roxo2)"></div></div>
+ <div class="mudo">${meta?(rec>=meta?'Meta batida! 🎉':pct+'% · faltam '+money(meta-rec)):'Digite um valor abaixo e salve.'}</div>
+ <label>Alterar meta mensal (R$)</label><div class="row"><input id="fmeta" inputmode="decimal" value="${meta?(meta/100).toFixed(2).replace('.',','):''}" style="flex:1"><button class="b" data-a="fmeta">Salvar meta</button></div><div id="ferr"></div></div>
+ <div class="row" style="margin-bottom:14px">${box('Via Pix',money(pix))}${box('Presencial',money(pres))}</div>
+ <h3 style="margin:18px 0 8px">Pagamentos do mês</h3>${m.data.map(p=>`<div class="item" style="cursor:default"><span>${p.appointments&&p.appointments.clients?esc(p.appointments.clients.nome+' '+p.appointments.clients.sobrenome):'Cliente'}<div class="mudo">${new Date(p.confirmado_em).toLocaleDateString('pt-BR')} · ${p.forma==='pix'?'Pix':'Presencial'}</div></span><strong>${money(p.valor_centavos)}</strong></div>`).join('')||'<p class="mudo">Nenhum pagamento confirmado neste mês.</p>'}`;
+ $('#fm').onchange=e=>{if(e.target.value){S.fmes=e.target.value;financeiro();}};
+}
+
+/* ---------- AÇÕES ---------- */
+const A={
+ login,
+ logout:async()=>{await sb.auth.signOut();S.user=null;loginView();},
+ tab:d=>go(d.t),
+ dia:d=>{const x=new Date(S.day+'T00:00');x.setDate(x.getDate()+ +d.n);S.day=iso(x);agenda();},
+ st:async d=>{if(d.s==='cancelado'&&!confirm('Cancelar este agendamento? O horário volta a ficar livre.'))return;
+  const {error}=await sb.from('appointments').update({status:d.s}).eq('id',d.id);if(error)alert('Não foi possível atualizar.');agenda();},
+ pay:async d=>{if(!confirm('Confirmar que o pagamento foi recebido?'))return;
+  const {error}=await sb.from('payments').update({status:'confirmado',confirmado_em:new Date().toISOString(),confirmado_por:S.user.id}).eq('id',d.id);if(error)alert('Não foi possível atualizar.');agenda();},
+ novo,fechar:()=>modal(''),'fechar-bg':()=>{},
+ pick:d=>pick(d.id,d.n),
+ svc:(d,el)=>{el.checked?B.svcs.push(d.id):B.svcs=B.svcs.filter(i=>i!==d.id);slots();},
+ slot:(d,el)=>{B.slot=d.t;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('on',s===el));},
+ salvar,
+ copiar:async()=>{const t=$('#mt');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#cp').innerHTML='<div class="msg ok">Mensagem copiada.</div>';},
+ pxsave:async d=>{const {error}=await sb.from('payments').update({pix_remetente:$('#px-'+d.id).value.trim()||null}).eq('id',d.id);alert(error?'Não foi possível salvar.':'Nome salvo.');},
+ pconf:async d=>{if(!confirm('Confirmar que o pagamento foi recebido?'))return;const {error}=await sb.from('payments').update({status:'confirmado',confirmado_em:new Date().toISOString(),confirmado_por:S.user.id}).eq('id',d.id);if(error)return alert('Não foi possível confirmar.');if(d.ast==='pendente'&&confirm('Pagamento confirmado. Quer já confirmar o horário na agenda também?'))await sb.from('appointments').update({status:'confirmado'}).eq('id',d.ap);pagamentos();},
+ pundo:async d=>{if(!confirm('Desfazer a confirmação deste pagamento?'))return;const {error}=await sb.from('payments').update({status:'pendente',confirmado_em:null,confirmado_por:null}).eq('id',d.id);if(error)return alert('Não foi possível desfazer.');pagamentos();},
+ fmeta:async()=>{const v=Math.round(parseFloat($('#fmeta').value.replace(',','.'))*100);if(isNaN(v)||v<0)return $('#ferr').innerHTML='<div class="msg">Digite um valor válido.</div>';const {error}=await sb.from('settings').upsert({chave:'meta_mensal_centavos',valor:v,publico:false});if(error)return $('#ferr').innerHTML='<div class="msg">Não foi possível salvar.</div>';financeiro();},
+ bmode:d=>{B.modelo=d.m==='1';B.client=null;B.svcs=[];B.slot=null;$('#m-c').className=B.modelo?'b s':'b';$('#m-m').className=B.modelo?'b':'b s';$('#blab').textContent=B.modelo?'Buscar modelo aprovada pelo nome':'Buscar cliente pelo nome';$('#bq').value='';$('#bres').innerHTML='';$('#bbody').innerHTML='';},
+ pickm:d=>pickm(d.n),
+ mod:d=>mod(d.id),mlink,
+ mdes:async d=>{if(!confirm('Desativar este link?'))return;await sb.from('model_links').update({ativo:false}).eq('id',d.id);modelos();},
+ mst:async d=>{if(!confirm('Mudar o status para: '+MST[d.s]+'?'))return;const {error}=await sb.from('evaluations').update({status:d.s,decidido_em:d.s==='aguardando'?null:new Date().toISOString()}).eq('id',S.mid);if(error)return alert('Não foi possível atualizar.');modal('');modelos();},
+ mdel:async()=>{if(!confirm('Excluir esta candidatura e as fotos? Não dá para desfazer.'))return;const {data:ph}=await sb.from('evaluation_photos').select('caminho').eq('evaluation_id',S.mid);if(ph&&ph.length)await sb.storage.from('fotos-privadas').remove(ph.map(x=>x.caminho));const {error}=await sb.from('evaluations').delete().eq('id',S.mid);if(error)return alert('Não foi possível excluir.');modal('');modelos();},
+ hsave:async d=>{const i=$('#h1-'+d.id).value,f=$('#h2-'+d.id).value;if(!i||!f||f<=i)return alert('Confira o início e o fim: o fim deve ser depois do início.');const {error}=await sb.from('business_hours').update({inicio:i,fim:f,ativo:$('#h3-'+d.id).checked}).eq('id',d.id);alert(error?'Não foi possível salvar.':'Horário salvo.');},
+ hdel:async d=>{if(!confirm('Excluir este período de atendimento?'))return;const {error}=await sb.from('business_hours').delete().eq('id',d.id);if(error)return alert('Não foi possível excluir.');site();},
+ hnew:async()=>{const i=$('#hn1').value,f=$('#hn2').value;if(!i||!f||f<=i)return $('#herr').innerHTML='<div class="msg">Informe início e fim, com o fim depois do início.</div>';const {error}=await sb.from('business_hours').insert({dia_semana:+$('#hn0').value,inicio:i,fim:f});if(error)return $('#herr').innerHTML='<div class="msg">Não foi possível adicionar.</div>';site();},
+ nova,nsalvar,cli:d=>cli(d.id),
+ sedit:d=>sedit(d.id),ssalvar,sdel,cfsalvar,pnew,pedit:d=>pedit(d.id),
+ padd:d=>{P.blocos.push({t:d.t,v:''});renderP();},
+ pdel:d=>{P.blocos.splice(+d.i,1);renderP();},
+ pmv:d=>{const i=+d.i,j=i+ +d.d;if(j<0||j>=P.blocos.length)return;[P.blocos[i],P.blocos[j]]=[P.blocos[j],P.blocos[i]];renderP();},
+ prasc:async()=>{const {error}=await sb.from('site_pages').update({rascunho:{blocos:P.blocos}}).eq('id',P.id);$('#perr').innerHTML=error?'<div class="msg">Não foi possível salvar.</div>':'<div class="msg ok">Rascunho salvo. O site público não mudou.</div>';},
+ pprev:()=>{const w=window.open('','_blank');if(!w)return alert('Permita a abertura de nova aba para visualizar.');w.document.write('<meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:16px/1.7 sans-serif;max-width:640px;margin:20px auto;padding:0 18px;color:#2e2740"><p style="color:#7a7388">Visualização do rascunho (ainda não publicado)</p><h1>'+esc($('#p1').value)+'</h1>'+rb(P.blocos));w.document.close();},
+ ppub:async()=>{if(!confirm('Publicar agora? O site público será atualizado.'))return;const o={...pmeta(),publicado:{blocos:P.blocos},rascunho:{blocos:P.blocos}};const {error}=await sb.from('site_pages').update(o).eq('id',P.id);if(error)return $('#perr').innerHTML='<div class="msg">Não foi possível publicar.</div>';P=null;modal('');site();},
+ pdisc:async()=>{if(!confirm('Descartar as alterações em rascunho e voltar ao que está publicado?'))return;await sb.from('site_pages').update({rascunho:P.pub}).eq('id',P.id);pedit(P.id);},
+ pdelpage:async()=>{if(!confirm('Excluir esta página do site? Isso não apaga dados de clientes.'))return;const {error}=await sb.from('site_pages').delete().eq('id',P.id);if(error)return $('#perr').innerHTML='<div class="msg">Não foi possível excluir.</div>';P=null;modal('');site();},
+ csalvar:async d=>{const {error}=await sb.from('clients').update({telefone:$('#c1').value.trim()||null,menor_de_idade:$('#c2').checked,termo_assinado:$('#c3').checked,observacoes:$('#c4').value.trim()||null}).eq('id',d.id);
+  $('#cerr').innerHTML=error?'<div class="msg">Não foi possível salvar.</div>':'<div class="msg ok">Alterações salvas.</div>';}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;
+ if(el.dataset.a==='fechar-bg'&&e.target!==el)return;
+ if(el.tagName==='INPUT'&&el.type==='checkbox'&&e.target!==el)return;
+ const f=A[el.dataset.a];if(f)f(el.dataset,el);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#pw')&&document.activeElement.id==='pw')login();});
+boot();
+</script>
+</body>
+</html>
